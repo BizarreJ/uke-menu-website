@@ -114,12 +114,14 @@ def clean_cell(text: str) -> dict[str, object]:
     # Die Reihenfolge wurde in neueren Plänen geändert: Allergencodes können
     # nun zwischen "Nährwert:" und "ca. ... Kcal" stehen.
     kcal_match = re.search(r"ca\.\s*(\d+)\s*Kcal", text, re.I)
+    if not kcal_match:
+        raise ValueError(f"Keine kcal-Angabe in der Zelle erkannt: {text!r}")
     metadata_start = re.search(r"\b(?:Zusatzstoffe|enthält|Nährwert)\b", text, re.I)
     price_area = text[: metadata_start.start()] if metadata_start else text[: kcal_match.start()]
     # Am rechten Rand einer Tageszelle kann das Eurozeichen außerhalb des
     # Ausschnitts liegen, obwohl der vollständige Zahlenwert enthalten ist.
     price_matches = list(re.finditer(r"(\d+,\d{2})(?:\s*€)?", price_area))
-    if not kcal_match or not price_matches:
+    if not price_matches:
         raise ValueError(f"Zelle konnte nicht vollständig gelesen werden: {text!r}")
 
     food = text[: price_matches[0].start()].strip(" €/")
@@ -153,7 +155,7 @@ def clean_cell(text: str) -> dict[str, object]:
             else None
         ),
         "allergene": allergens,
-        "yazio_text": f"{food}. Portion laut UKE-Casino ca. {kcal_match.group(1)} kcal.",
+        "yazio_text": f"{food}. Portion laut Kantine ca. {kcal_match.group(1)} kcal.",
     }
 
 
