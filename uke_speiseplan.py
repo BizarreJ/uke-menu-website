@@ -278,6 +278,15 @@ def extract_menu(pdf_path: Path) -> dict[str, object]:
                 cell_text = page.crop(box).extract_text(x_tolerance=1, y_tolerance=3)
                 if not cell_text:
                     continue
+                # Manche Pläne ersetzen eine komplette Menüzeile durch einen
+                # mehrspaltigen Hinweis (z. B. während Instandhaltungsarbeiten).
+                # Solche Zellen enthalten weder einen Preis noch kcal und sind
+                # deshalb kein Gericht. Teilweise erkannte Gerichte sollen
+                # weiterhin in clean_cell mit einer klaren Meldung scheitern.
+                has_price = bool(re.search(r"\d+,\d{2}(?:\s*€)?", cell_text))
+                has_kcal = bool(re.search(r"\bKcal\b", cell_text, re.I))
+                if not has_price and not has_kcal:
+                    continue
                 item = clean_cell(cell_text)
                 cell_images = [
                     image for image in page.images
